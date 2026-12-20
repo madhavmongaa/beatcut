@@ -25,6 +25,8 @@ const S = {
   match: false,
   trim: false,
   fast: false,
+  fx: "none",
+  title: "",
   edited: false, // cuts moved by hand
   fresh: false, // the preview matches the current edit
   busy: false,
@@ -79,7 +81,7 @@ function planBody() {
 
 /* ---------- saved project ---------- */
 
-const SAVED = ["wanted", "every", "meter", "aspect", "seed", "pick", "crop", "match", "trim", "fast", "start", "cuts", "edited", "locks"];
+const SAVED = ["wanted", "every", "meter", "aspect", "seed", "pick", "crop", "match", "trim", "fast", "fx", "title", "start", "cuts", "edited", "locks"];
 let saveTimer = 0;
 function save() {
   clearTimeout(saveTimer);
@@ -93,9 +95,10 @@ function restore(project) {
   $("#duration").value = S.wanted;
   $("#seed").value = S.seed;
   $("#screen").dataset.aspect = S.aspect;
-  for (const [id, key] of [["#every", "every"], ["#meter", "meter"], ["#aspect", "aspect"], ["#pick", "pick"], ["#crop", "crop"]]) {
+  for (const [id, key] of [["#every", "every"], ["#meter", "meter"], ["#aspect", "aspect"], ["#pick", "pick"], ["#crop", "crop"], ["#fx", "fx"]]) {
     $(id).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(S[key])));
   }
+  $("#title").value = S.title || "";
   for (const [id, key] of [["#match", "match"], ["#trim", "trim"], ["#fast", "fast"]]) {
     $(id).setAttribute("aria-pressed", String(!!S[key]));
   }
@@ -653,7 +656,7 @@ async function render(mode) {
     if (p && p.total) bar.style.width = (p.done / p.total) * 100 + "%";
   }, 300);
   try {
-    const res = await api("POST", "/api/render", { ...planBody(), aspect: S.aspect, mode, fast: S.fast });
+    const res = await api("POST", "/api/render", { ...planBody(), aspect: S.aspect, mode, fast: S.fast, fx: S.fx, title: S.title });
     if (mode === "export") {
       const a = document.createElement("a");
       a.href = res.url + "&download=1";
@@ -727,6 +730,18 @@ segmented("#crop", (v) => {
 checkbox("#match", "match", replan);
 checkbox("#trim", "trim", replan);
 checkbox("#fast", "fast", save);
+segmented("#fx", (v) => {
+  S.fx = v;
+  S.fresh = false;
+  syncButtons();
+  save();
+});
+$("#title").addEventListener("input", () => {
+  S.title = $("#title").value;
+  S.fresh = false;
+  syncButtons();
+  save();
+});
 
 $("#duration").addEventListener("change", (e) => {
   const v = Math.max(1, Number(e.target.value) || 30);

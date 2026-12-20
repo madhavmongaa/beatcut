@@ -28,6 +28,8 @@ def make_edit(
     crop: str = "centre",
     trim_edges: float = 0.0,
     encoder: str = "x264",
+    fx: str = "none",
+    title: str | None = None,
     log=lambda msg: None,
 ) -> dict:
     """Run the whole pipeline. Returns the edit description that is also written next to `out`."""
@@ -63,6 +65,7 @@ def make_edit(
     used = render.render(
         segments, track, out, size, FPS, duration,
         progress=tick if log is _stderr else None, start=start, encoder=encoder,
+        fx=fx, title=title,
     )
     if log is _stderr:
         print(file=sys.stderr)
@@ -167,6 +170,9 @@ def main(argv: list[str] | None = None) -> int:
                       help="avoid this much of the start and end of every clip (default 0)")
     more.add_argument("--encoder", choices=list(render.ENCODERS), default="x264",
                       help="'hardware' encodes with the Mac's VideoToolbox, which is faster (default x264)")
+    more.add_argument("--fx", choices=list(render.FX), default="none",
+                      help="visual effect preset: none, flash, grain, noir, or warm (default none)")
+    more.add_argument("--title", default=None, help="short title burned over the opening 2.5 seconds")
     args = parser.parse_args(argv)
 
     if not args.clips.is_dir():
@@ -178,7 +184,8 @@ def main(argv: list[str] | None = None) -> int:
         make_edit(
             args.clips, args.track, args.out, args.duration, args.every, args.aspect, args.seed,
             start=args.start, meter=args.meter, pick=args.pick, match_energy=args.match_energy,
-            crop=args.crop, trim_edges=args.trim_edges, encoder=args.encoder, log=_stderr,
+            crop=args.crop, trim_edges=args.trim_edges, encoder=args.encoder,
+            fx=args.fx, title=args.title, log=_stderr,
         )
     except (ValueError, ffutil.FFmpegError) as err:
         print(f"beatcut: {err}", file=sys.stderr)

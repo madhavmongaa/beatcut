@@ -112,9 +112,11 @@
   <section id="cut" data-sc-act="pin" data-sc-span="4.6">
     <div data-sc-stage class="stage">
       <div class="stage__inner cut" data-verify="cut" data-sc-verify-state="">
-        <figure class="monitor monitor--cut js-monitor">
+        <figure class="monitor monitor--cut js-monitor" data-fx="none">
           <img class="monitor__poster" src="assets/frame-0.jpg" width="540" height="960" alt="">
           <video class="js-video" muted playsinline preload="auto" aria-label="The rendered beatcut edit, following the playhead"></video>
+          <div class="cut-fx" aria-hidden="true"></div>
+          <div class="cut-title js-title-overlay" aria-hidden="true"></div>
           <figcaption class="mono"><span>Preview · 9:16</span><span data-bind="shotName">alley.mp4</span></figcaption>
         </figure>
         <div class="panel timeline">
@@ -124,6 +126,30 @@
             <span class="mono soft">/ 00:30.00</span>
             <span class="count mono">cut <b data-bind="cutNo">0</b> of <span data-bind="cutTotal">41</span></span>
             <button type="button" class="btn btn--ghost js-play" aria-pressed="false">Play with sound</button>
+          </div>
+          <div class="cut-controls">
+            <div class="cut-group">
+              <span class="mono soft">Track</span>
+              <div class="seg seg--sm" role="radiogroup" aria-label="Sample track">
+                <button type="button" role="radio" class="js-song" data-song="118" aria-checked="true">118 BPM</button>
+                <button type="button" role="radio" class="js-song" data-song="92" aria-checked="false">92 BPM</button>
+                <button type="button" role="radio" class="js-song" data-song="140" aria-checked="false">140 BPM</button>
+              </div>
+            </div>
+            <div class="cut-group">
+              <span class="mono soft">FX</span>
+              <div class="seg seg--sm" role="radiogroup" aria-label="Visual effect">
+                <button type="button" role="radio" data-opt="fx" data-val="none">None</button>
+                <button type="button" role="radio" data-opt="fx" data-val="flash">Flash</button>
+                <button type="button" role="radio" data-opt="fx" data-val="noir">Noir</button>
+                <button type="button" role="radio" data-opt="fx" data-val="warm">Warm</button>
+                <button type="button" role="radio" data-opt="fx" data-val="grain">Grain</button>
+              </div>
+            </div>
+            <label class="cut-group cut-group--grow">
+              <span class="mono soft">Text</span>
+              <input class="cut-input js-title-input" type="text" maxlength="40" placeholder="Add intro title…">
+            </label>
           </div>
           <p class="say" data-bind="say" aria-live="polite">Quiet intro: a cut every four beats.</p>
           <div class="tl">
@@ -198,6 +224,15 @@
               <button type="button" role="radio" data-opt="encoder" data-val="hardware">Hardware</button>
             </div></div>
           <label class="check"><input type="checkbox" data-opt="match_energy"> Strongest footage on the loudest bars</label>
+          <div class="row"><span>Visual FX</span>
+            <div class="seg" role="radiogroup" aria-label="Visual effect">
+              <button type="button" role="radio" data-opt="fx" data-val="none">None</button>
+              <button type="button" role="radio" data-opt="fx" data-val="flash">Flash</button>
+              <button type="button" role="radio" data-opt="fx" data-val="grain">Grain</button>
+              <button type="button" role="radio" data-opt="fx" data-val="noir">Noir</button>
+              <button type="button" role="radio" data-opt="fx" data-val="warm">Warm</button>
+            </div></div>
+          <label class="row"><span>Title</span><input class="cut-input js-title-input" type="text" maxlength="40" placeholder="Optional intro text"></label>
         </fieldset>
 
         <div class="opt opt--end">

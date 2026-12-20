@@ -233,10 +233,24 @@
       strip.appendChild(i);
       return i;
     });
-    var vt = 0, lastCutIdx = -1, lastT = -1, flashTimer = 0, playing = false;
+    var vt = 0, lastCutIdx = -1, lastT = -1, flashTimer = 0, playing = false, songBpm = '118';
     var audio = new Audio('assets/sample-118.m4a');
     audio.preload = 'metadata';
     var playBtn = $('.js-play');
+    $$('.js-song').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var next = b.dataset.song;
+        if (next === songBpm) return;
+        var wasPlaying = playing;
+        stopAudio();
+        songBpm = next;
+        $$('.js-song').forEach(function (x) { x.setAttribute('aria-checked', String(x.dataset.song === songBpm)); });
+        audio.src = 'assets/sample-' + songBpm + '.m4a';
+        audio.load();
+        set('statusBpm', songBpm + ' BPM');
+        if (wasPlaying) playBtn.click();
+      });
+    });
     function stopAudio() {
       if (!playing) return;
       playing = false; audio.pause(); playBtn.setAttribute('aria-pressed', 'false'); playBtn.textContent = 'Play with sound';
@@ -335,7 +349,7 @@
     }
 
     /* ---------- 5 · options ---------- */
-    var opts = { every: '2', duration: '30', start: '0', aspect: '9:16', pick: 'motion', crop: 'centre', encoder: 'x264', match_energy: false };
+    var opts = { every: '2', duration: '30', start: '0', aspect: '9:16', pick: 'motion', crop: 'centre', encoder: 'x264', match_energy: false, fx: 'none', title: '' };
     var SIZES = { '9:16': '1080 × 1920', '1:1': '1080 × 1080', '16:9': '1920 × 1080' };
     var cmd = $('.js-cmd');
     function optStart() { return opts.start === 'auto' ? D.best_start[opts.duration] : 0; }
@@ -378,6 +392,9 @@
       fr.style.height = opts.aspect === '16:9' ? '120px' : opts.aspect === '1:1' ? '170px' : '190px';
       set('optSize', SIZES[opts.aspect]);
       $('[data-opt="match_energy"]').checked = opts.match_energy;
+      monitor.dataset.fx = opts.fx;
+      $('.js-title-overlay').textContent = opts.title.trim();
+      $$('.js-title-input').forEach(function (inp) { if (inp.value !== opts.title) inp.value = opts.title; });
       // the command, carried to the close
       var c = 'beatcut --clips ./clips --track song.mp3 --out final.mp4';
       if (opts.duration !== '30') c += ' --duration ' + opts.duration;
@@ -387,6 +404,8 @@
       if (opts.pick !== 'motion') c += ' --pick ' + opts.pick;
       if (opts.crop !== 'centre') c += ' --crop ' + opts.crop;
       if (opts.match_energy) c += ' --match-energy';
+      if (opts.fx !== 'none') c += ' --fx ' + opts.fx;
+      if (opts.title.trim()) c += ' --title "' + opts.title.trim().replace(/"/g, '\\"') + '"';
       if (opts.encoder !== 'x264') c += ' --encoder ' + opts.encoder;
       if (document.activeElement !== cmd) cmd.value = c;
     }
@@ -401,6 +420,9 @@
       });
     });
     $('[data-opt="match_energy"]').addEventListener('change', function (e) { opts.match_energy = e.target.checked; renderOptions(); });
+    $$('.js-title-input').forEach(function (inp) {
+      inp.addEventListener('input', function () { opts.title = inp.value; renderOptions(); });
+    });
 
     // Keyboard focus inside the pinned rail: park the act where that control is on screen.
     var optAct = $('#options'), rail = $('.rail');

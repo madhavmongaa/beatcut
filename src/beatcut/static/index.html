@@ -90,6 +90,16 @@
     </div>
 
     <div class="group">
+      <div class="field">
+        <span>Effect</span>
+        <div class="seg wide" id="fx" title="Visual look applied during render.">
+          <button data-v="none" class="on">None</button><button data-v="flash">Flash</button><button data-v="grain">Grain</button><button data-v="noir">Noir</button><button data-v="warm">Warm</button>
+        </div>
+      </div>
+      <label class="field">
+        <span>Title</span>
+        <div class="num"><input id="title" type="text" maxlength="60" placeholder="Optional intro text"></div>
+      </label>
       <label class="field">
         <span>Seed</span>
         <div class="num"><input id="seed" type="number" min="0" step="1"><button class="text" id="reroll" type="button">Shuffle</button></div>

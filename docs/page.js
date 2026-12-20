@@ -296,6 +296,8 @@
         flashTimer = setTimeout(function () { monitor.classList.remove('is-cut'); led.classList.remove('is-hit'); }, 110);
       }
       lastCutIdx = idx;
+      var titleEl = $('.js-title-overlay');
+      if (titleEl) titleEl.style.opacity = (!opts.title.trim() || (t > 2.5 && playing)) ? '0' : (t <= 2.5 ? '1' : '0');
       if (Math.abs(t - lastT) > 0.0005) {
         lastT = t;
         var f = fit(tl), ctx = f.ctx, w = f.w, h = f.h, top = 16;
@@ -354,7 +356,7 @@
     var cmd = $('.js-cmd');
     function optStart() { return opts.start === 'auto' ? D.best_start[opts.duration] : 0; }
     function renderOptions() {
-      $$('.seg button').forEach(function (b) {
+      $$('.seg button[data-opt]').forEach(function (b) {
         b.setAttribute('aria-checked', String(opts[b.dataset.opt] === b.dataset.val));
         b.tabIndex = opts[b.dataset.opt] === b.dataset.val ? 0 : -1;
       });
@@ -394,7 +396,9 @@
       $('[data-opt="match_energy"]').checked = opts.match_energy;
       monitor.dataset.fx = opts.fx;
       monitor.dataset.transition = opts.transition;
-      $('.js-title-overlay').textContent = opts.title.trim();
+      var tEl = $('.js-title-overlay');
+      tEl.textContent = opts.title.trim();
+      tEl.style.opacity = opts.title.trim() && lastT <= 2.5 ? '1' : '0';
       $$('.js-title-input').forEach(function (inp) { if (inp.value !== opts.title) inp.value = opts.title; });
       // the command, carried to the close
       var c = 'beatcut --clips ./clips --track song.mp3 --out final.mp4';
@@ -411,7 +415,7 @@
       if (opts.encoder !== 'x264') c += ' --encoder ' + opts.encoder;
       if (document.activeElement !== cmd) cmd.value = c;
     }
-    $$('.seg button').forEach(function (b) {
+    $$('.seg button[data-opt]').forEach(function (b) {
       b.addEventListener('click', function () { opts[b.dataset.opt] = b.dataset.val; renderOptions(); });
       b.addEventListener('keydown', function (e) {
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(e.key) < 0) return;

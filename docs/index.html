@@ -142,9 +142,9 @@
                 <button type="button" role="radio" data-opt="fx" data-val="none">None</button>
                 <button type="button" role="radio" data-opt="fx" data-val="flash">Flash</button>
                 <button type="button" role="radio" data-opt="fx" data-val="punch">Punch</button>
+                <button type="button" role="radio" data-opt="fx" data-val="grain">Grain</button>
                 <button type="button" role="radio" data-opt="fx" data-val="noir">Noir</button>
                 <button type="button" role="radio" data-opt="fx" data-val="warm">Warm</button>
-                <button type="button" role="radio" data-opt="fx" data-val="grain">Grain</button>
                 <button type="button" role="radio" data-opt="fx" data-val="vhs">VHS</button>
               </div>
             </div>
@@ -236,7 +236,11 @@
               <button type="button" role="radio" data-opt="encoder" data-val="hardware">Hardware</button>
             </div></div>
           <label class="check"><input type="checkbox" data-opt="match_energy"> Strongest footage on the loudest bars</label>
-          <div class="row"><span>Visual FX</span>
+        </fieldset>
+
+        <fieldset class="panel opt">
+          <legend class="panel__head"><span>Look &amp; Title</span><span class="mono soft">reel polish</span></legend>
+          <div class="row row--stack"><span>Visual FX</span>
             <div class="seg" role="radiogroup" aria-label="Visual effect">
               <button type="button" role="radio" data-opt="fx" data-val="none">None</button>
               <button type="button" role="radio" data-opt="fx" data-val="flash">Flash</button>
@@ -246,7 +250,7 @@
               <button type="button" role="radio" data-opt="fx" data-val="warm">Warm</button>
               <button type="button" role="radio" data-opt="fx" data-val="vhs">VHS</button>
             </div></div>
-          <div class="row"><span>Transition</span>
+          <div class="row row--stack"><span>Transition</span>
             <div class="seg" role="radiogroup" aria-label="Beat transition">
               <button type="button" role="radio" data-opt="transition" data-val="cut">Cut</button>
               <button type="button" role="radio" data-opt="transition" data-val="fade">Fade</button>
@@ -254,7 +258,7 @@
               <button type="button" role="radio" data-opt="transition" data-val="zoom">Zoom</button>
               <button type="button" role="radio" data-opt="transition" data-val="slide">Slide</button>
             </div></div>
-          <label class="row"><span>Title</span><input class="cut-input js-title-input" type="text" maxlength="40" placeholder="Optional intro text"></label>
+          <label class="row row--stack"><span>Opening title (first 2.5s)</span><input class="cut-input js-title-input" type="text" maxlength="40" placeholder="Optional intro text"></label>
         </fieldset>
 
         <div class="opt opt--end">

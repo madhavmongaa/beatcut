@@ -736,21 +736,18 @@ checkbox("#fast", "fast", save);
 segmented("#fx", (v) => {
   S.fx = v;
   $("#screen").dataset.fx = v;
-  S.fresh = false;
-  syncButtons();
+  markStale();
   save();
 });
 segmented("#transition", (v) => {
   S.transition = v;
-  S.fresh = false;
-  syncButtons();
+  markStale();
   save();
 });
 $("#title").addEventListener("input", () => {
   S.title = $("#title").value;
   $("#screen-title").textContent = S.title.trim();
-  S.fresh = false;
-  syncButtons();
+  markStale();
   save();
 });
 

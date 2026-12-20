@@ -2,8 +2,8 @@
 
 ![BeatCut Project Page](docs/preview.png)
 
-Project page: https://beatcut-seven.vercel.app  
-Web & phone studio (no install): https://beatcut-seven.vercel.app/app.html
+Project page: https://beatcut-app.vercel.app  
+Web & phone studio (no install): https://beatcut-app.vercel.app/app.html
 
 Takes a folder of video clips and one audio track, and outputs a single video cut on the beat.
 Everything runs locally: librosa finds the beats, ffmpeg does the video work.

@@ -10,10 +10,16 @@ Everything runs locally: librosa finds the beats, ffmpeg does the video work.
 
 ## Install
 
-**One-line install (macOS / Linux):**
+**macOS / Linux:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/madhavmongaa/beatcut/main/install.sh | bash
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/madhavmongaa/beatcut/main/install.ps1 | iex
 ```
 
 Then launch the studio UI:

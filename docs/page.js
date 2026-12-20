@@ -349,7 +349,7 @@
     }
 
     /* ---------- 5 · options ---------- */
-    var opts = { every: '2', duration: '30', start: '0', aspect: '9:16', pick: 'motion', crop: 'centre', encoder: 'x264', match_energy: false, fx: 'none', title: '' };
+    var opts = { every: '2', duration: '30', start: '0', aspect: '9:16', pick: 'motion', crop: 'centre', encoder: 'x264', match_energy: false, fx: 'none', transition: 'cut', title: '' };
     var SIZES = { '9:16': '1080 × 1920', '1:1': '1080 × 1080', '16:9': '1920 × 1080' };
     var cmd = $('.js-cmd');
     function optStart() { return opts.start === 'auto' ? D.best_start[opts.duration] : 0; }
@@ -393,6 +393,7 @@
       set('optSize', SIZES[opts.aspect]);
       $('[data-opt="match_energy"]').checked = opts.match_energy;
       monitor.dataset.fx = opts.fx;
+      monitor.dataset.transition = opts.transition;
       $('.js-title-overlay').textContent = opts.title.trim();
       $$('.js-title-input').forEach(function (inp) { if (inp.value !== opts.title) inp.value = opts.title; });
       // the command, carried to the close
@@ -405,6 +406,7 @@
       if (opts.crop !== 'centre') c += ' --crop ' + opts.crop;
       if (opts.match_energy) c += ' --match-energy';
       if (opts.fx !== 'none') c += ' --fx ' + opts.fx;
+      if (opts.transition !== 'cut') c += ' --transition ' + opts.transition;
       if (opts.title.trim()) c += ' --title "' + opts.title.trim().replace(/"/g, '\\"') + '"';
       if (opts.encoder !== 'x264') c += ' --encoder ' + opts.encoder;
       if (document.activeElement !== cmd) cmd.value = c;

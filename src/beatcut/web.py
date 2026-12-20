@@ -297,6 +297,9 @@ def create_app(root: Path) -> Starlette:
         fx = body.get("fx", "none")
         if fx not in render.FX:
             raise ValueError("Unknown effect.")
+        transition = body.get("transition", "cut")
+        if transition not in render.TRANSITIONS:
+            raise ValueError("Unknown transition.")
         title = (body.get("title") or "").strip() or None
         preview = body.get("mode") != "export"
         name = "preview.mp4" if preview else f"export-{time.strftime('%H%M%S')}.mp4"
@@ -311,7 +314,7 @@ def create_app(root: Path) -> Starlette:
                 PREVIEW_SIZES[aspect] if preview else render.ASPECTS[aspect],
                 FPS, duration, progress=tick, start=start,
                 encoder="hardware" if body.get("fast") else "x264", draft=preview,
-                fx=fx, title=title,
+                fx=fx, transition=transition, title=title,
             )
         finally:
             ws.progress["active"] = False

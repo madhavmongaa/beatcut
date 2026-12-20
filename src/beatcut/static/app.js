@@ -26,6 +26,7 @@ const S = {
   trim: false,
   fast: false,
   fx: "none",
+  transition: "cut",
   title: "",
   edited: false, // cuts moved by hand
   fresh: false, // the preview matches the current edit
@@ -81,7 +82,7 @@ function planBody() {
 
 /* ---------- saved project ---------- */
 
-const SAVED = ["wanted", "every", "meter", "aspect", "seed", "pick", "crop", "match", "trim", "fast", "fx", "title", "start", "cuts", "edited", "locks"];
+const SAVED = ["wanted", "every", "meter", "aspect", "seed", "pick", "crop", "match", "trim", "fast", "fx", "transition", "title", "start", "cuts", "edited", "locks"];
 let saveTimer = 0;
 function save() {
   clearTimeout(saveTimer);
@@ -95,7 +96,7 @@ function restore(project) {
   $("#duration").value = S.wanted;
   $("#seed").value = S.seed;
   $("#screen").dataset.aspect = S.aspect;
-  for (const [id, key] of [["#every", "every"], ["#meter", "meter"], ["#aspect", "aspect"], ["#pick", "pick"], ["#crop", "crop"], ["#fx", "fx"]]) {
+  for (const [id, key] of [["#every", "every"], ["#meter", "meter"], ["#aspect", "aspect"], ["#pick", "pick"], ["#crop", "crop"], ["#fx", "fx"], ["#transition", "transition"]]) {
     $(id).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(S[key])));
   }
   $("#title").value = S.title || "";
@@ -656,7 +657,7 @@ async function render(mode) {
     if (p && p.total) bar.style.width = (p.done / p.total) * 100 + "%";
   }, 300);
   try {
-    const res = await api("POST", "/api/render", { ...planBody(), aspect: S.aspect, mode, fast: S.fast, fx: S.fx, title: S.title });
+    const res = await api("POST", "/api/render", { ...planBody(), aspect: S.aspect, mode, fast: S.fast, fx: S.fx, transition: S.transition, title: S.title });
     if (mode === "export") {
       const a = document.createElement("a");
       a.href = res.url + "&download=1";
@@ -732,6 +733,12 @@ checkbox("#trim", "trim", replan);
 checkbox("#fast", "fast", save);
 segmented("#fx", (v) => {
   S.fx = v;
+  S.fresh = false;
+  syncButtons();
+  save();
+});
+segmented("#transition", (v) => {
+  S.transition = v;
   S.fresh = false;
   syncButtons();
   save();

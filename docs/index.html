@@ -112,7 +112,7 @@
   <section id="cut" data-sc-act="pin" data-sc-span="4.6">
     <div data-sc-stage class="stage">
       <div class="stage__inner cut" data-verify="cut" data-sc-verify-state="">
-        <figure class="monitor monitor--cut js-monitor" data-fx="none">
+        <figure class="monitor monitor--cut js-monitor" data-fx="none" data-transition="cut">
           <img class="monitor__poster" src="assets/frame-0.jpg" width="540" height="960" alt="">
           <video class="js-video" muted playsinline preload="auto" aria-label="The rendered beatcut edit, following the playhead"></video>
           <div class="cut-fx" aria-hidden="true"></div>
@@ -141,9 +141,21 @@
               <div class="seg seg--sm" role="radiogroup" aria-label="Visual effect">
                 <button type="button" role="radio" data-opt="fx" data-val="none">None</button>
                 <button type="button" role="radio" data-opt="fx" data-val="flash">Flash</button>
+                <button type="button" role="radio" data-opt="fx" data-val="punch">Punch</button>
                 <button type="button" role="radio" data-opt="fx" data-val="noir">Noir</button>
                 <button type="button" role="radio" data-opt="fx" data-val="warm">Warm</button>
                 <button type="button" role="radio" data-opt="fx" data-val="grain">Grain</button>
+                <button type="button" role="radio" data-opt="fx" data-val="vhs">VHS</button>
+              </div>
+            </div>
+            <div class="cut-group">
+              <span class="mono soft">Transition</span>
+              <div class="seg seg--sm" role="radiogroup" aria-label="Beat transition">
+                <button type="button" role="radio" data-opt="transition" data-val="cut">Cut</button>
+                <button type="button" role="radio" data-opt="transition" data-val="fade">Fade</button>
+                <button type="button" role="radio" data-opt="transition" data-val="wipe">Wipe</button>
+                <button type="button" role="radio" data-opt="transition" data-val="zoom">Zoom</button>
+                <button type="button" role="radio" data-opt="transition" data-val="slide">Slide</button>
               </div>
             </div>
             <label class="cut-group cut-group--grow">
@@ -228,9 +240,19 @@
             <div class="seg" role="radiogroup" aria-label="Visual effect">
               <button type="button" role="radio" data-opt="fx" data-val="none">None</button>
               <button type="button" role="radio" data-opt="fx" data-val="flash">Flash</button>
+              <button type="button" role="radio" data-opt="fx" data-val="punch">Punch</button>
               <button type="button" role="radio" data-opt="fx" data-val="grain">Grain</button>
               <button type="button" role="radio" data-opt="fx" data-val="noir">Noir</button>
               <button type="button" role="radio" data-opt="fx" data-val="warm">Warm</button>
+              <button type="button" role="radio" data-opt="fx" data-val="vhs">VHS</button>
+            </div></div>
+          <div class="row"><span>Transition</span>
+            <div class="seg" role="radiogroup" aria-label="Beat transition">
+              <button type="button" role="radio" data-opt="transition" data-val="cut">Cut</button>
+              <button type="button" role="radio" data-opt="transition" data-val="fade">Fade</button>
+              <button type="button" role="radio" data-opt="transition" data-val="wipe">Wipe</button>
+              <button type="button" role="radio" data-opt="transition" data-val="zoom">Zoom</button>
+              <button type="button" role="radio" data-opt="transition" data-val="slide">Slide</button>
             </div></div>
           <label class="row"><span>Title</span><input class="cut-input js-title-input" type="text" maxlength="40" placeholder="Optional intro text"></label>
         </fieldset>

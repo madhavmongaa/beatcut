@@ -15,15 +15,25 @@ from .plan import Segment
 
 ASPECTS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080)}
 ENCODERS = ("x264", "hardware")
-FX = ("none", "flash", "grain", "noir", "warm")
+FX = ("none", "flash", "punch", "grain", "noir", "warm", "vhs")
+TRANSITIONS = ("cut", "fade", "wipe", "zoom", "slide")
 FADE_OUT = 0.25  # seconds of audio fade at the end
 
 _FX_FILTERS = {
     "none": "",
     "flash": ",fade=in:0:2:color=white",
+    "punch": ",scale=trunc(iw*1.08/2)*2:trunc(ih*1.08/2)*2,crop=iw/1.08:ih/1.08:(iw-ow)/2:(ih-oh)/2,eq=contrast=1.06:saturation=1.08",
     "grain": ",noise=alls=14:allf=t+u",
     "noir": ",hue=s=0,eq=contrast=1.18:brightness=-0.02",
     "warm": ",eq=saturation=1.12:contrast=1.06,colorbalance=rs=.04:gs=.01:bs=-.04",
+    "vhs": ",eq=contrast=1.12:saturation=1.18,colorbalance=rs=.03:bs=.04,noise=alls=18:allf=t+u",
+}
+
+_XFADE_MAP = {
+    "fade": "fade",
+    "wipe": "wipeleft",
+    "zoom": "zoomin",
+    "slide": "slideleft",
 }
 
 
@@ -129,11 +139,14 @@ def render(
     encoder: str = "x264",
     draft: bool = False,
     fx: str = "none",
+    transition: str = "cut",
     title: str | None = None,
 ) -> str:
     """Render the edit. Returns the encoder actually used."""
     if fx not in FX:
         raise ValueError(f"Unknown effect: {fx}")
+    if transition not in TRANSITIONS:
+        raise ValueError(f"Unknown transition: {transition}")
     if encoder == "hardware" and not hardware_available():
         encoder = "x264"
     codec = _codec_args(encoder, draft)
@@ -151,11 +164,47 @@ def render(
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(work, zip(segments, parts)))
 
-        listing = tmpdir / "list.txt"
-        listing.write_text("".join(f"file '{p}'\n" for p in parts))
-        fade_start = max(0.0, duration - FADE_OUT)
         title_png = tmpdir / "title.png"
         has_title = bool(title and _render_title_png(title, size, title_png))
+        fade_start = max(0.0, duration - FADE_OUT)
+
+        if transition != "cut" and len(parts) > 1:
+            # Chain xfade transitions between segments (0.16s per beat transition).
+            td = 0.16
+            inputs = []
+            for p in parts:
+                inputs.extend(["-i", str(p)])
+            track_idx = len(parts)
+            inputs.extend(["-ss", f"{start:.3f}", "-t", f"{duration:.4f}", "-i", str(track)])
+            fc = []
+            offset = max(0.05, (segments[0].end - segments[0].start) - td)
+            prev = "[0:v]"
+            xf_name = _XFADE_MAP[transition]
+            for i in range(1, len(parts)):
+                out_lbl = f"[v{i}]" if i < len(parts) - 1 or has_title else "[vout]"
+                seg_dur = segments[i].end - segments[i].start
+                step_td = min(td, max(0.04, seg_dur * 0.4))
+                fc.append(f"{prev}[{i}:v]xfade=transition={xf_name}:duration={step_td:.3f}:offset={offset:.3f}{out_lbl}")
+                prev = out_lbl
+                offset += max(0.05, seg_dur - step_td)
+            if has_title:
+                t_idx = track_idx + 1
+                inputs.extend(["-loop", "1", "-t", f"{min(2.5, duration):.3f}", "-i", str(title_png)])
+                fc.append(f"{prev}[{t_idx}:v]overlay=0:0:enable='between(t,0,{min(2.5, duration):.3f})',format=yuv420p[vout]")
+            ffutil.ffmpeg([
+                *inputs,
+                "-filter_complex", ";".join(fc),
+                "-map", "[vout]", "-map", f"{track_idx}:a:0",
+                *codec,
+                "-af", f"afade=t=out:st={fade_start:.4f}:d={FADE_OUT}",
+                "-c:a", "aac", "-b:a", "192k",
+                "-t", f"{duration:.4f}", "-movflags", "+faststart",
+                str(out),
+            ])
+            return encoder
+
+        listing = tmpdir / "list.txt"
+        listing.write_text("".join(f"file '{p}'\n" for p in parts))
         if has_title:
             ffutil.ffmpeg([
                 "-f", "concat", "-safe", "0", "-i", str(listing),

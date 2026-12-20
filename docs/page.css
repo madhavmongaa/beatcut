@@ -201,7 +201,7 @@ canvas { display: block; width: 100%; }
 .seg button:hover { color: var(--sc-ink); background: #1b1b1d; }
 .seg button[aria-checked="true"] { background: var(--sc-accent); color: var(--sc-accent-ink); }
 .seg button:active { transform: translateY(1px); }
-.mini { height: 64px; border-radius: 3px; background: #0e0e0f; }
+.mini { display: block; width: calc(100% - 32px); max-width: 100%; height: 64px; border-radius: 3px; background: #0e0e0f; overflow: hidden; }
 .aspect { height: 210px; display: grid; place-items: center; background: #0e0e0f; border-radius: 3px; }
 .aspect__frame { height: 190px; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 3px; border: 1px solid var(--line-strong); transition: aspect-ratio .2s var(--sc-ease-out); }
 .aspect__frame img { width: 100%; height: 100%; object-fit: cover; }

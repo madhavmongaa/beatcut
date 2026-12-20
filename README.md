@@ -1,5 +1,7 @@
 # beatcut
 
+![BeatCut Project Page](docs/preview.png)
+
 Project page: https://madhavmongaa.github.io/beatcut/
 
 Takes a folder of video clips and one audio track, and outputs a single video cut on the beat.

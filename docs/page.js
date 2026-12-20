@@ -297,7 +297,7 @@
       }
       lastCutIdx = idx;
       var titleEl = $('.js-title-overlay');
-      if (titleEl) titleEl.style.opacity = (!opts.title.trim() || (t > 2.5 && playing)) ? '0' : (t <= 2.5 ? '1' : '0');
+      if (titleEl) titleEl.style.opacity = opts.title.trim() ? '1' : '0';
       if (Math.abs(t - lastT) > 0.0005) {
         lastT = t;
         var f = fit(tl), ctx = f.ctx, w = f.w, h = f.h, top = 16;
@@ -398,7 +398,7 @@
       monitor.dataset.transition = opts.transition;
       var tEl = $('.js-title-overlay');
       tEl.textContent = opts.title.trim();
-      tEl.style.opacity = opts.title.trim() && lastT <= 2.5 ? '1' : '0';
+      tEl.style.opacity = opts.title.trim() ? '1' : '0';
       $$('.js-title-input').forEach(function (inp) { if (inp.value !== opts.title) inp.value = opts.title; });
       // the command, carried to the close
       var c = 'beatcut --clips ./clips --track song.mp3 --out final.mp4';

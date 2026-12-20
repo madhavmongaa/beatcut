@@ -15,13 +15,14 @@ from .plan import Segment
 
 ASPECTS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080)}
 ENCODERS = ("x264", "hardware")
-FX = ("none", "flash", "punch", "grain", "noir", "warm", "vhs")
+FX = ("none", "flash", "glow", "punch", "grain", "noir", "warm", "vhs")
 TRANSITIONS = ("cut", "fade", "wipe", "zoom", "slide")
 FADE_OUT = 0.25  # seconds of audio fade at the end
 
 _FX_FILTERS = {
     "none": "",
     "flash": ",fade=in:0:2:color=white",
+    "glow": ",eq=contrast=1.18:brightness=-0.03:saturation=1.22,fade=in:0:1:color=white",
     "punch": ",scale=trunc(iw*1.08/2)*2:trunc(ih*1.08/2)*2,crop=iw/1.08:ih/1.08:(iw-ow)/2:(ih-oh)/2,eq=contrast=1.06:saturation=1.08",
     "grain": ",noise=alls=14:allf=t+u",
     "noir": ",hue=s=0,eq=contrast=1.18:brightness=-0.02",
@@ -78,15 +79,16 @@ shadow.shadowBlurRadius = max(8.0, CGFloat(w) * 0.015)
 shadow.shadowOffset = NSSize(width: 0, height: -2)
 let para = NSMutableParagraphStyle()
 para.alignment = .center
-let fontSize = max(28.0, CGFloat(w) * 0.062)
+let fontSize = max(24.0, CGFloat(w) * 0.044)
+let font = NSFont(name: "Georgia-Bold", size: fontSize) ?? NSFont.systemFont(ofSize: fontSize, weight: .bold)
 let attrs: [NSAttributedString.Key: Any] = [
-    .font: NSFont.systemFont(ofSize: fontSize, weight: .bold),
+    .font: font,
     .foregroundColor: NSColor(white: 0.98, alpha: 1.0),
     .paragraphStyle: para,
     .shadow: shadow,
 ]
-let pad = CGFloat(w) * 0.08
-let box = NSRect(x: pad, y: CGFloat(h) * 0.38, width: CGFloat(w) - pad * 2, height: CGFloat(h) * 0.28)
+let pad = CGFloat(w) * 0.09
+let box = NSRect(x: pad, y: CGFloat(h) * 0.60, width: CGFloat(w) - pad * 2, height: CGFloat(h) * 0.24)
 (text as NSString).draw(in: box, withAttributes: attrs)
 NSGraphicsContext.restoreGraphicsState()
 try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: {json.dumps(str(dest))}))
@@ -189,8 +191,8 @@ def render(
                 offset += max(0.05, seg_dur - step_td)
             if has_title:
                 t_idx = track_idx + 1
-                inputs.extend(["-loop", "1", "-t", f"{min(2.5, duration):.3f}", "-i", str(title_png)])
-                fc.append(f"{prev}[{t_idx}:v]overlay=0:0:enable='between(t,0,{min(2.5, duration):.3f})',format=yuv420p[vout]")
+                inputs.extend(["-loop", "1", "-t", f"{duration:.3f}", "-i", str(title_png)])
+                fc.append(f"{prev}[{t_idx}:v]overlay=0:0,format=yuv420p[vout]")
             ffutil.ffmpeg([
                 *inputs,
                 "-filter_complex", ";".join(fc),
@@ -209,8 +211,8 @@ def render(
             ffutil.ffmpeg([
                 "-f", "concat", "-safe", "0", "-i", str(listing),
                 "-ss", f"{start:.3f}", "-t", f"{duration:.4f}", "-i", str(track),
-                "-loop", "1", "-t", f"{min(2.5, duration):.3f}", "-i", str(title_png),
-                "-filter_complex", f"[0:v][2:v]overlay=0:0:enable='between(t,0,{min(2.5, duration):.3f})',format=yuv420p[v]",
+                "-loop", "1", "-t", f"{duration:.3f}", "-i", str(title_png),
+                "-filter_complex", "[0:v][2:v]overlay=0:0,format=yuv420p[v]",
                 "-map", "[v]", "-map", "1:a:0",
                 *codec,
                 "-af", f"afade=t=out:st={fade_start:.4f}:d={FADE_OUT}",

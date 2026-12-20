@@ -172,10 +172,10 @@ def main(argv: list[str] | None = None) -> int:
     more.add_argument("--encoder", choices=list(render.ENCODERS), default="x264",
                       help="'hardware' encodes with the Mac's VideoToolbox, which is faster (default x264)")
     more.add_argument("--fx", choices=list(render.FX), default="none",
-                      help="visual effect preset: none, flash, punch, grain, noir, warm, or vhs (default none)")
+                      help="visual effect preset: none, flash, glow, punch, grain, noir, warm, or vhs (default none)")
     more.add_argument("--transition", choices=list(render.TRANSITIONS), default="cut",
                       help="beat transition: cut, fade, wipe, zoom, or slide (default cut)")
-    more.add_argument("--title", default=None, help="short title burned over the opening 2.5 seconds")
+    more.add_argument("--title", default=None, help="persistent POV hook / title burned in the upper-middle safe zone")
     args = parser.parse_args(argv)
 
     if not args.clips.is_dir():

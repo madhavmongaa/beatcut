@@ -96,6 +96,8 @@ function restore(project) {
   $("#duration").value = S.wanted;
   $("#seed").value = S.seed;
   $("#screen").dataset.aspect = S.aspect;
+  $("#screen").dataset.fx = S.fx;
+  $("#screen-title").textContent = (S.title || "").trim();
   for (const [id, key] of [["#every", "every"], ["#meter", "meter"], ["#aspect", "aspect"], ["#pick", "pick"], ["#crop", "crop"], ["#fx", "fx"], ["#transition", "transition"]]) {
     $(id).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(S[key])));
   }
@@ -733,6 +735,7 @@ checkbox("#trim", "trim", replan);
 checkbox("#fast", "fast", save);
 segmented("#fx", (v) => {
   S.fx = v;
+  $("#screen").dataset.fx = v;
   S.fresh = false;
   syncButtons();
   save();
@@ -745,6 +748,7 @@ segmented("#transition", (v) => {
 });
 $("#title").addEventListener("input", () => {
   S.title = $("#title").value;
+  $("#screen-title").textContent = S.title.trim();
   S.fresh = false;
   syncButtons();
   save();

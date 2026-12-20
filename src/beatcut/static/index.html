@@ -36,8 +36,9 @@
   </section>
 
   <section id="monitor">
-    <div id="screen" data-aspect="9:16">
+    <div id="screen" data-aspect="9:16" data-fx="none">
       <video id="video" playsinline preload="auto"></video>
+      <div id="screen-title"></div>
       <p id="screen-note">Preview appears here</p>
       <div id="progress"><span></span></div>
     </div>
@@ -90,21 +91,21 @@
     </div>
 
     <div class="group">
-      <div class="field">
+      <div class="field stack">
         <span>Effect</span>
         <div class="seg wide" id="fx" title="Visual look applied during render.">
           <button data-v="none" class="on">None</button><button data-v="flash">Flash</button><button data-v="glow">Glow</button><button data-v="punch">Punch</button><button data-v="grain">Grain</button><button data-v="noir">Noir</button><button data-v="warm">Warm</button><button data-v="vhs">VHS</button>
         </div>
       </div>
-      <div class="field">
+      <div class="field stack">
         <span>Transition</span>
         <div class="seg wide" id="transition" title="Transition between beat cuts.">
           <button data-v="cut" class="on">Cut</button><button data-v="fade">Fade</button><button data-v="wipe">Wipe</button><button data-v="zoom">Zoom</button><button data-v="slide">Slide</button>
         </div>
       </div>
-      <label class="field">
-        <span>Title</span>
-        <div class="num"><input id="title" type="text" maxlength="60" placeholder="Optional intro text"></div>
+      <label class="field stack">
+        <span>POV hook / title</span>
+        <input id="title" class="text-input" type="text" maxlength="80" placeholder="POV: late night set…">
       </label>
       <label class="field">
         <span>Seed</span>

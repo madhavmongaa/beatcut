@@ -235,7 +235,7 @@
     });
     var vt = 0, lastCutIdx = -1, lastT = -1, flashTimer = 0, playing = false;
     var audio = new Audio('assets/sample-118.m4a');
-    audio.preload = 'none';
+    audio.preload = 'metadata';
     var playBtn = $('.js-play');
     function stopAudio() {
       if (!playing) return;
@@ -243,7 +243,7 @@
     }
     playBtn.addEventListener('click', function () {
       if (playing) { stopAudio(); return; }
-      var from = clamp(lastT, 0, DUR - 0.5);
+      var from = lastT >= DUR - 1 ? 0 : clamp(lastT, 0, DUR - 0.5);
       if (audio.readyState >= 1) audio.currentTime = from;
       else audio.addEventListener('loadedmetadata', function () { audio.currentTime = from; }, { once: true });
       audio.play().then(function () {
@@ -251,7 +251,7 @@
       }).catch(function () { set('say', 'Your browser blocked the sound. Scroll to play the edit instead.'); });
     });
     audio.addEventListener('ended', stopAudio);
-    addEventListener('wheel', stopAudio, { passive: true });
+    addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > 18) stopAudio(); }, { passive: true });
     addEventListener('touchmove', stopAudio, { passive: true });
 
     fetch('assets/edit.mp4').then(function (r) { return r.blob(); }).then(function (b) {

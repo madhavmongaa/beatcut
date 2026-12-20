@@ -9,19 +9,28 @@ Everything runs locally: librosa finds the beats, ffmpeg does the video work.
 
 ## Install
 
-Requires Python 3.12 and ffmpeg.
+**One-line install (macOS / Linux):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/madhavmongaa/beatcut/main/install.sh | bash
+```
+
+Then launch the studio UI:
+
+```bash
+beatcut ui
+```
+
+<details>
+<summary>Manual install (Python 3.12 + ffmpeg)</summary>
 
 ```bash
 brew install ffmpeg
-```
-
-```bash
 python3.12 -m venv .venv && source .venv/bin/activate
-```
-
-```bash
 pip install -e .
 ```
+
+</details>
 
 ## Usage
 

@@ -279,11 +279,10 @@
       </div>
       <div class="panel term" data-sc-in>
         <ol class="steps">
-          <li><span class="mono soft">1</span><code>brew install ffmpeg</code><button type="button" class="copy" data-copy="brew install ffmpeg">Copy</button></li>
-          <li><span class="mono soft">2</span><code>git clone https://github.com/madhavmongaa/beatcut &amp;&amp; cd beatcut</code><button type="button" class="copy" data-copy="git clone https://github.com/madhavmongaa/beatcut && cd beatcut">Copy</button></li>
-          <li><span class="mono soft">3</span><code>python3.12 -m venv .venv &amp;&amp; source .venv/bin/activate &amp;&amp; pip install -e .</code><button type="button" class="copy" data-copy="python3.12 -m venv .venv && source .venv/bin/activate && pip install -e .">Copy</button></li>
+          <li><span class="mono soft">1</span><code>curl -fsSL https://raw.githubusercontent.com/madhavmongaa/beatcut/main/install.sh | bash</code><button type="button" class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/madhavmongaa/beatcut/main/install.sh | bash">Copy</button></li>
+          <li><span class="mono soft">2</span><code>beatcut ui</code><button type="button" class="copy" data-copy="beatcut ui">Copy</button></li>
         </ol>
-        <label class="prompt" for="cmd"><span class="mono soft">4 · your edit, with the options you chose. Change the paths to yours.</span></label>
+        <label class="prompt" for="cmd"><span class="mono soft">Or run from the CLI with the options you chose (change the paths to yours):</span></label>
         <div class="cmdline">
           <span class="ps mono" aria-hidden="true">$</span>
           <textarea id="cmd" class="mono js-cmd" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off">beatcut --clips ./clips --track song.mp3 --out final.mp4</textarea>

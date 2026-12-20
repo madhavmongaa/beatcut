@@ -2,7 +2,8 @@
 
 ![BeatCut Project Page](docs/preview.png)
 
-Project page: https://madhavmongaa.github.io/beatcut/
+Project page: https://madhavmongaa.github.io/beatcut/  
+Web & phone studio (no install): https://madhavmongaa.github.io/beatcut/app.html
 
 Takes a folder of video clips and one audio track, and outputs a single video cut on the beat.
 Everything runs locally: librosa finds the beats, ffmpeg does the video work.

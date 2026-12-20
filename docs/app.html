@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>beatcut · mobile & browser studio</title>
+<style>
+:root {
+  --bg: #0b0b0c;
+  --surface: #131315;
+  --line: #232326;
+  --line-strong: #37373c;
+  --text: #ebe7df;
+  --mid: #928e86;
+  --dim: #5e5b55;
+  --cut: #ff5a1f;
+  --cut-ink: #150700;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+button:disabled { opacity: .35; cursor: default; }
+
+header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; background: rgba(11,11,12,.92); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.mark { font-size: 18px; font-weight: 600; letter-spacing: -.02em; display: flex; align-items: center; text-decoration: none; }
+.mark i { width: 2px; height: 22px; background: var(--cut); margin: 0 3px; display: inline-block; }
+.bpm { font: 500 13px var(--mono); color: var(--mid); }
+.bpm b { color: var(--text); font-size: 16px; }
+.head-acts { display: flex; gap: 8px; }
+.btn {
+  height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 5px;
+  font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; justify-content: center;
+}
+.btn.primary { background: var(--cut); border-color: var(--cut); color: var(--cut-ink); }
+.btn.primary:not(:disabled):hover { background: #ff7440; }
+
+.wrap {
+  max-width: 1120px; margin: 0 auto; padding: 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start;
+}
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; }
+}
+
+.stage-card {
+  background: #070708; border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+  display: grid; gap: 12px; justify-items: center;
+}
+.canvas-wrap {
+  position: relative; width: 100%; max-width: 340px; aspect-ratio: 9 / 16;
+  background: #000; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden;
+}
+.canvas-wrap[data-aspect="1:1"] { aspect-ratio: 1 / 1; max-width: 400px; }
+.canvas-wrap[data-aspect="16:9"] { aspect-ratio: 16 / 9; max-width: 100%; }
+canvas#out { width: 100%; height: 100%; display: block; }
+.empty-msg {
+  position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  padding: 20px; color: var(--dim); font-size: 13px; pointer-events: none;
+}
+.progress { width: 100%; max-width: 340px; height: 4px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+.progress span { display: block; height: 100%; width: 0%; background: var(--cut); transition: width .1s linear; }
+.status-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 12px var(--mono); color: var(--mid); }
+.dl-link { color: var(--cut); font-weight: 600; text-decoration: none; }
+
+.controls { display: grid; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+.panel h2 { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.panel h2 span { color: var(--mid); font: 400 12px var(--mono); }
+
+.pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pick-btn {
+  padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 6px;
+  text-align: center; font-size: 13px; font-weight: 500; color: var(--text); background: var(--bg);
+}
+.pick-btn:hover { border-color: var(--cut); }
+.file-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.file-list li {
+  font: 11.5px var(--mono); color: var(--mid); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.field { display: grid; gap: 6px; }
+.field label, .field > span { font-size: 12px; color: var(--mid); }
+.seg { display: flex; flex-wrap: wrap; gap: 5px; }
+.seg button {
+  padding: 7px 11px; border: 1px solid var(--line-strong); border-radius: 5px;
+  font-size: 12.5px; color: var(--mid); background: var(--bg); min-height: 34px;
+}
+.seg button.on { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+.text-in {
+  width: 100%; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 5px;
+  padding: 9px 11px; font-size: 13.5px; color: var(--text);
+}
+.text-in:focus { outline: none; border-color: var(--cut); }
+.note { font-size: 12px; color: var(--dim); line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="mark" href="./">beat<i></i>cut</a>
+  <div class="bpm"><b id="bpm">–</b> bpm</div>
+  <div class="head-acts">
+    <button id="btn-preview" class="btn" disabled>Preview</button>
+    <button id="btn-export" class="btn primary" disabled>Export</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stage-card">
+    <div id="canvas-wrap" class="canvas-wrap" data-aspect="9:16">
+      <canvas id="out" width="540" height="960"></canvas>
+      <div id="empty-msg" class="empty-msg">Add video clips &amp; a song to preview and export right in your browser.</div>
+    </div>
+    <div class="progress"><span id="bar"></span></div>
+    <div class="status-row">
+      <span id="status">0 clips · no track</span>
+      <a id="download" class="dl-link" hidden>Download video</a>
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="panel">
+      <h2>1. Media <span id="media-meta">runs on-device</span></h2>
+      <div class="pickers">
+        <button id="pick-clips" type="button" class="pick-btn">+ Video clips</button>
+        <button id="pick-track" type="button" class="pick-btn">+ Audio track</button>
+      </div>
+      <ul id="clip-list" class="file-list"></ul>
+      <p id="track-name" class="note">No audio selected yet.</p>
+    </div>
+
+    <div class="panel">
+      <h2>2. Timing &amp; Shape</h2>
+      <div class="field">
+        <span>Length</span>
+        <div class="seg" id="opt-dur">
+          <button data-v="15">15s</button><button data-v="30" class="on">30s</button><button data-v="45">45s</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Cut every</span>
+        <div class="seg" id="opt-every">
+          <button data-v="1">1 beat</button><button data-v="2" class="on">2 beats</button><button data-v="4">4 beats</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Aspect</span>
+        <div class="seg" id="opt-aspect">
+          <button data-v="9:16" class="on">9:16 Reel</button><button data-v="1:1">1:1</button><button data-v="16:9">16:9</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>3. Reel Polish</h2>
+      <div class="field">
+        <span>Visual FX</span>
+        <div class="seg" id="opt-fx">
+          <button data-v="none" class="on">None</button><button data-v="flash">Flash</button><button data-v="glow">Glow</button><button data-v="punch">Punch</button><button data-v="noir">Noir</button><button data-v="warm">Warm</button><button data-v="vhs">VHS</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Transition</span>
+        <div class="seg" id="opt-trans">
+          <button data-v="cut" class="on">Cut</button><button data-v="fade">Fade</button><button data-v="zoom">Zoom</button><button data-v="slide">Slide</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="hook-input">POV Hook / Title</label>
+        <input id="hook-input" class="text-in" type="text" maxlength="80" placeholder="POV: late night set…">
+      </div>
+      <p class="note">Everything processes locally in your browser — nothing is uploaded. Exports `.mp4` on Safari/modern browsers (or `.webm`).</p>
+    </div>
+  </section>
+</main>
+
+<input id="in-clips" type="file" accept="video/*" multiple hidden>
+<input id="in-track" type="file" accept="audio/*" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>

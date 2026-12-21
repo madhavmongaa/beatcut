@@ -166,19 +166,20 @@ canvas#out { width: 100%; height: 100%; display: block; }
       <div class="field">
         <span>Visual FX</span>
         <div class="seg" id="opt-fx">
-          <button data-v="none" class="on">None</button><button data-v="flash">Flash</button><button data-v="glow">Glow</button><button data-v="punch">Punch</button><button data-v="noir">Noir</button><button data-v="warm">Warm</button><button data-v="vhs">VHS</button>
+          <button data-v="auto" class="on">Auto-Mix</button><button data-v="none">None</button><button data-v="flash">Flash</button><button data-v="glow">Glow</button><button data-v="punch">Punch</button><button data-v="noir">Noir</button><button data-v="warm">Warm</button><button data-v="vhs">VHS</button>
         </div>
       </div>
       <div class="field">
         <span>Transition</span>
         <div class="seg" id="opt-trans">
-          <button data-v="cut" class="on">Cut</button><button data-v="fade">Fade</button><button data-v="zoom">Zoom</button><button data-v="slide">Slide</button>
+          <button data-v="auto" class="on">Auto-Mix</button><button data-v="cut">Cut</button><button data-v="fade">Fade</button><button data-v="zoom">Zoom</button><button data-v="slide">Slide</button>
         </div>
       </div>
       <div class="field">
         <label for="hook-input">POV Hook / Title</label>
         <input id="hook-input" class="text-in" type="text" maxlength="80" placeholder="POV: late night set…">
       </div>
+      <div id="audit-box" class="note" style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;display:none"></div>
       <p class="note">Everything processes locally in your browser — nothing is uploaded. Exports `.mp4` on Safari/modern browsers (or `.webm`).</p>
     </div>
   </section>

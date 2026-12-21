@@ -14,7 +14,7 @@
   const btnExport = $("#btn-export");
 
   const S = {
-    clips: [], // { name, url, video, duration }
+    clips: [], // { name, url, video, duration, luma, motion, autoFx }
     trackFile: null,
     audioBuffer: null,
     beats: [],
@@ -22,8 +22,8 @@
     duration: 30,
     every: 2,
     aspect: "9:16",
-    fx: "none",
-    trans: "cut",
+    fx: "auto",
+    trans: "auto",
     title: "",
     busy: false,
     stopFn: null,
@@ -63,10 +63,50 @@
   $("#pick-clips").addEventListener("click", () => $("#in-clips").click());
   $("#pick-track").addEventListener("click", () => $("#in-track").click());
 
+  async function analyseClip(video, duration) {
+    const c = document.createElement("canvas");
+    c.width = 48; c.height = 48;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    const times = [0.2, Math.min(duration * 0.45, duration - 0.1), Math.min(duration * 0.75, duration - 0.05)];
+    let prev = null, motion = 0, lumaSum = 0;
+    for (const t of times) {
+      video.currentTime = Math.max(0, t);
+      await new Promise((r) => { video.onseeked = () => r(); setTimeout(r, 250); });
+      x.drawImage(video, 0, 0, 48, 48);
+      const d = x.getImageData(0, 0, 48, 48).data;
+      let l = 0, diff = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        l += lum;
+        if (prev) diff += Math.abs(lum - prev[i / 4]);
+      }
+      lumaSum += l / (48 * 48);
+      if (prev) motion += diff / (48 * 48);
+      prev = new Float32Array(48 * 48);
+      for (let i = 0; i < d.length; i += 4) prev[i / 4] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    }
+    video.currentTime = 0;
+    const luma = lumaSum / times.length;
+    const mot = motion / Math.max(1, times.length - 1);
+    const autoFx = luma < 85 ? (mot > 18 ? "glow" : "noir") : (mot > 20 ? "punch" : "warm");
+    return { luma, motion: mot, autoFx };
+  }
+
+  function runAuditReport() {
+    const box = $("#audit-box");
+    if (!S.clips.length || !S.audioBuffer) { box.style.display = "none"; return; }
+    const darkCount = S.clips.filter((c) => c.luma < 85).length;
+    const fastCount = S.clips.filter((c) => c.motion > 18).length;
+    const recEvery = S.bpm >= 128 ? 2 : 1;
+    const fxNames = [...new Set(S.clips.map((c) => c.autoFx))].join(", ");
+    box.style.display = "block";
+    box.innerHTML = `<strong style="color:var(--text)">AI Audit:</strong> ${Math.round(S.bpm)} BPM detected · ${darkCount}/${S.clips.length} moody/night clips · ${fastCount} high-motion clips.<br>Auto-assigned per-clip FX (${fxNames}) + dynamic transitions (fade intro, zoom/flash on drops). Tip: ${recEvery === 1 ? "try 1 beat" : "2 beats"} for ${Math.round(S.bpm)} BPM.`;
+  }
+
   $("#in-clips").addEventListener("change", async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-    statusEl.textContent = "Loading clips…";
+    statusEl.textContent = "Auditing clips…";
     for (const f of files) {
       const url = URL.createObjectURL(f);
       const video = document.createElement("video");
@@ -79,11 +119,13 @@
         video.onerror = () => res();
       });
       if (video.duration && isFinite(video.duration)) {
-        S.clips.push({ name: f.name, url, video, duration: video.duration });
+        const stats = await analyseClip(video, video.duration);
+        S.clips.push({ name: f.name, url, video, duration: video.duration, ...stats });
       }
     }
     renderMediaList();
     drawIdleFrame();
+    runAuditReport();
     syncButtons();
   });
 
@@ -106,6 +148,7 @@
       ac.close().catch(() => {});
     }
     renderMediaList();
+    runAuditReport();
     syncButtons();
   });
 
@@ -176,19 +219,38 @@
     return { beats, bpm };
   }
 
+  function slotEnergy(t0, t1) {
+    if (!S.audioBuffer) return 0.5;
+    const ch = S.audioBuffer.getChannelData(0), sr = S.audioBuffer.sampleRate;
+    const a = Math.max(0, Math.floor(t0 * sr)), b = Math.min(ch.length, Math.floor(t1 * sr));
+    if (b <= a) return 0.5;
+    let sum = 0;
+    const step = Math.max(1, Math.floor((b - a) / 200));
+    let n = 0;
+    for (let i = a; i < b; i += step) { sum += ch[i] * ch[i]; n++; }
+    return Math.sqrt(sum / Math.max(1, n));
+  }
+
   function buildSegments(dur) {
     const cuts = [];
     for (let i = 0; i < S.beats.length; i += S.every) {
       if (S.beats[i] > 0.25 && S.beats[i] < dur - 0.25) cuts.push(S.beats[i]);
     }
     const pts = [0, ...cuts, dur];
+    const energies = [];
+    for (let i = 0; i < pts.length - 1; i++) energies.push(slotEnergy(pts[i], pts[i + 1]));
+    const avgE = energies.reduce((a, b) => a + b, 0) / Math.max(1, energies.length);
+    const byMotion = [...S.clips].sort((a, b) => (b.motion || 0) - (a.motion || 0));
     const segs = [];
     for (let i = 0; i < pts.length - 1; i++) {
-      const clip = S.clips[i % S.clips.length];
+      const loud = energies[i] > avgE * 1.1;
+      const clip = loud ? byMotion[i % Math.max(1, Math.ceil(byMotion.length / 2))] : S.clips[i % S.clips.length];
       const segDur = pts[i + 1] - pts[i];
       const maxStart = Math.max(0, clip.duration - segDur - 0.2);
       const clipStart = ((i * 1.37) % Math.max(0.2, maxStart || 0.2));
-      segs.push({ start: pts[i], end: pts[i + 1], clip, clipStart });
+      const fx = S.fx === "auto" ? (loud ? (i % 2 === 0 ? "flash" : "punch") : (clip.autoFx || "glow")) : S.fx;
+      const trans = S.trans === "auto" ? (i === 0 ? "fade" : (loud ? "zoom" : (i % 3 === 0 ? "slide" : "cut"))) : S.trans;
+      segs.push({ start: pts[i], end: pts[i + 1], clip, clipStart, fx, trans });
     }
     return segs;
   }
@@ -239,7 +301,7 @@
     ctx.restore();
   }
 
-  function applyFilter() {
+  function applyFilter(fxName) {
     const map = {
       none: "none",
       flash: "none",
@@ -249,7 +311,7 @@
       warm: "sepia(0.24) saturate(1.28) contrast(1.06)",
       vhs: "contrast(1.14) saturate(1.22) hue-rotate(-4deg)",
     };
-    return map[S.fx] || "none";
+    return map[fxName] || "none";
   }
 
   function drawIdleFrame() {
@@ -258,7 +320,8 @@
     const [w, h] = SIZES[S.aspect];
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    ctx.filter = applyFilter();
+    const fx = S.fx === "auto" ? (S.clips[0].autoFx || "glow") : S.fx;
+    ctx.filter = applyFilter(fx);
     drawCover(S.clips[0].video, w, h);
     ctx.filter = "none";
     drawTitle(w, h);
@@ -351,22 +414,24 @@
       }
 
       const age = elapsed - seg.start;
+      const segFx = seg.fx || S.fx;
+      const segTrans = seg.trans || S.trans;
       let scaleExtra = 1;
       let offsetX = 0;
       let alpha = 1;
-      if (S.fx === "punch") scaleExtra = 1 + Math.max(0, 0.12 - age * 0.6);
-      if (S.trans === "zoom" && age < 0.18) scaleExtra = 1.15 - (age / 0.18) * 0.15;
-      if (S.trans === "slide" && age < 0.18) offsetX = w * 0.25 * (1 - age / 0.18);
-      if (S.trans === "fade" && age < 0.18) alpha = Math.max(0.25, age / 0.18);
+      if (segFx === "punch") scaleExtra = 1 + Math.max(0, 0.12 - age * 0.6);
+      if (segTrans === "zoom" && age < 0.18) scaleExtra = 1.15 - (age / 0.18) * 0.15;
+      if (segTrans === "slide" && age < 0.18) offsetX = w * 0.25 * (1 - age / 0.18);
+      if (segTrans === "fade" && age < 0.18) alpha = Math.max(0.25, age / 0.18);
 
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, w, h);
-      ctx.filter = applyFilter();
+      ctx.filter = applyFilter(segFx);
       drawCover(seg.clip.video, w, h, scaleExtra, offsetX, alpha);
       ctx.filter = "none";
 
-      if ((S.fx === "flash" || S.fx === "glow") && age < 0.09) {
-        ctx.fillStyle = `rgba(255,255,255,${S.fx === "flash" ? 0.55 * (1 - age / 0.09) : 0.28 * (1 - age / 0.09)})`;
+      if ((segFx === "flash" || segFx === "glow") && age < 0.09) {
+        ctx.fillStyle = `rgba(255,255,255,${segFx === "flash" ? 0.55 * (1 - age / 0.09) : 0.28 * (1 - age / 0.09)})`;
         ctx.fillRect(0, 0, w, h);
       }
       drawTitle(w, h);

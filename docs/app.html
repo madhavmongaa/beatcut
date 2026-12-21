@@ -65,9 +65,11 @@ canvas#out { width: 100%; height: 100%; display: block; }
   position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
   padding: 20px; color: var(--dim); font-size: 13px; pointer-events: none;
 }
-.progress { width: 100%; max-width: 340px; height: 4px; background: var(--surface); border-radius: 99px; overflow: hidden; }
-.progress span { display: block; height: 100%; width: 0%; background: var(--cut); transition: width .1s linear; }
-.status-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 12px var(--mono); color: var(--mid); }
+.progress { position: relative; width: 100%; max-width: 340px; height: 6px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+.progress span#bar { position: relative; z-index: 2; display: block; height: 100%; width: 0%; background: var(--cut); transition: width .08s linear; }
+.progress i.tick { position: absolute; top: 0; bottom: 0; width: 1.5px; background: rgba(235,231,223,.28); z-index: 1; pointer-events: none; }
+.status-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 12px var(--mono); color: var(--mid); flex-wrap: wrap; }
+.cut-pill { font: 11px var(--mono); color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; padding: 2px 6px; }
 .dl-link { color: var(--cut); font-weight: 600; text-decoration: none; }
 
 .controls { display: grid; gap: 14px; }
@@ -81,12 +83,23 @@ canvas#out { width: 100%; height: 100%; display: block; }
   text-align: center; font-size: 13px; font-weight: 500; color: var(--text); background: var(--bg);
 }
 .pick-btn:hover { border-color: var(--cut); }
+.demo-btn {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px;
+  font-size: 12.5px; font-weight: 500; color: var(--mid); background: var(--bg); text-align: center;
+}
+.demo-btn:hover:not(:disabled) { border-color: var(--cut); color: var(--text); }
 .file-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .file-list li {
   font: 11.5px var(--mono); color: var(--mid); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; max-width: 100%;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; max-width: 100%;
+  display: inline-flex; align-items: center; gap: 5px;
 }
+.file-list li .fx-tag {
+  color: var(--cut); font-weight: 600; cursor: pointer; padding: 0 3px; border-radius: 3px;
+}
+.file-list li .fx-tag:hover { background: rgba(255,90,31,.14); }
+.file-list li .rm-btn { color: var(--dim); cursor: pointer; padding: 0 2px; line-height: 1; }
+.file-list li .rm-btn:hover { color: var(--text); }
 
 .field { display: grid; gap: 6px; }
 .field label, .field > span { font-size: 12px; color: var(--mid); }
@@ -121,9 +134,10 @@ canvas#out { width: 100%; height: 100%; display: block; }
       <canvas id="out" width="540" height="960"></canvas>
       <div id="empty-msg" class="empty-msg">Add video clips &amp; a song to preview and export right in your browser.</div>
     </div>
-    <div class="progress"><span id="bar"></span></div>
+    <div class="progress" id="progress-wrap"><span id="bar"></span></div>
     <div class="status-row">
       <span id="status">0 clips · no track</span>
+      <span id="cut-pill" class="cut-pill" hidden></span>
       <a id="download" class="dl-link" hidden>Download video</a>
     </div>
   </section>
@@ -135,6 +149,7 @@ canvas#out { width: 100%; height: 100%; display: block; }
         <button id="pick-clips" type="button" class="pick-btn">+ Video clips</button>
         <button id="pick-track" type="button" class="pick-btn">+ Audio track</button>
       </div>
+      <button id="btn-demo" type="button" class="demo-btn">Try sample pack (4 clips + 118 BPM)</button>
       <ul id="clip-list" class="file-list"></ul>
       <p id="track-name" class="note">No audio selected yet.</p>
     </div>

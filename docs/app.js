@@ -10,8 +10,12 @@
   const barEl = $("#bar");
   const emptyEl = $("#empty-msg");
   const dlEl = $("#download");
+  const cutPill = $("#cut-pill");
+  const progressWrap = $("#progress-wrap");
+  const btnDemo = $("#btn-demo");
   const btnPreview = $("#btn-preview");
   const btnExport = $("#btn-export");
+  const FX_CYCLE = ["glow", "punch", "noir", "warm", "vhs", "flash", "none"];
 
   const S = {
     clips: [], // { name, url, video, duration, luma, motion, autoFx }
@@ -43,8 +47,8 @@
     });
   }
 
-  bindSeg("#opt-dur", "duration", Number);
-  bindSeg("#opt-every", "every", Number);
+  bindSeg("#opt-dur", "duration", Number, renderBeatTicks);
+  bindSeg("#opt-every", "every", Number, renderBeatTicks);
   bindSeg("#opt-aspect", "aspect", String, () => {
     wrap.dataset.aspect = S.aspect;
     const [w, h] = SIZES[S.aspect];
@@ -62,6 +66,7 @@
 
   $("#pick-clips").addEventListener("click", () => $("#in-clips").click());
   $("#pick-track").addEventListener("click", () => $("#in-track").click());
+  btnDemo.addEventListener("click", loadDemoPack);
 
   async function analyseClip(video, duration) {
     const c = document.createElement("canvas");
@@ -103,27 +108,78 @@
     box.innerHTML = `<strong style="color:var(--text)">AI Audit:</strong> ${Math.round(S.bpm)} BPM detected · ${darkCount}/${S.clips.length} moody/night clips · ${fastCount} high-motion clips.<br>Auto-assigned per-clip FX (${fxNames}) + dynamic transitions (fade intro, zoom/flash on drops). Tip: ${recEvery === 1 ? "try 1 beat" : "2 beats"} for ${Math.round(S.bpm)} BPM.`;
   }
 
+  async function loadTrackBuffer(arrayBuf, label) {
+    S.trackFile = { name: label };
+    $("#track-name").textContent = `Track: ${label}`;
+    statusEl.textContent = "Analysing beats…";
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    try {
+      S.audioBuffer = await ac.decodeAudioData(arrayBuf);
+      const res = detectBeats(S.audioBuffer);
+      S.beats = res.beats;
+      S.bpm = res.bpm;
+      bpmEl.textContent = S.bpm ? String(Math.round(S.bpm)) : "–";
+    } finally {
+      ac.close().catch(() => {});
+    }
+  }
+
+  async function appendClipFromUrl(name, url) {
+    const video = document.createElement("video");
+    video.src = url;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    await new Promise((res) => {
+      video.onloadedmetadata = () => res();
+      video.onerror = () => res();
+    });
+    if (video.duration && isFinite(video.duration)) {
+      const stats = await analyseClip(video, video.duration);
+      S.clips.push({ name, url, video, duration: video.duration, ...stats });
+    }
+  }
+
+  async function loadDemoPack() {
+    if (S.busy) return;
+    btnDemo.disabled = true;
+    btnDemo.textContent = "Loading sample pack…";
+    try {
+      S.clips.forEach((c) => { try { URL.revokeObjectURL(c.url); } catch {} });
+      S.clips = [];
+      const demoNames = ["demo-1.mp4", "demo-2.mp4", "demo-3.mp4", "demo-4.mp4"];
+      const clipLabels = ["skate.mp4", "djset.mp4", "runway.mp4", "stage.mp4"];
+      for (let i = 0; i < demoNames.length; i++) {
+        statusEl.textContent = `Loading sample ${i + 1}/${demoNames.length}…`;
+        const resp = await fetch(`assets/${demoNames[i]}`);
+        const blob = await resp.blob();
+        await appendClipFromUrl(clipLabels[i], URL.createObjectURL(blob));
+      }
+      const audioResp = await fetch("assets/sample-118.m4a");
+      await loadTrackBuffer(await audioResp.arrayBuffer(), "sample-118.m4a");
+      renderMediaList();
+      renderBeatTicks();
+      drawIdleFrame();
+      runAuditReport();
+      syncButtons();
+    } catch (err) {
+      statusEl.textContent = "Could not load sample pack.";
+    } finally {
+      btnDemo.disabled = false;
+      btnDemo.textContent = "Reload sample pack (4 clips + 118 BPM)";
+    }
+  }
+
   $("#in-clips").addEventListener("change", async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     statusEl.textContent = "Auditing clips…";
     for (const f of files) {
-      const url = URL.createObjectURL(f);
-      const video = document.createElement("video");
-      video.src = url;
-      video.muted = true;
-      video.playsInline = true;
-      video.preload = "auto";
-      await new Promise((res) => {
-        video.onloadedmetadata = () => res();
-        video.onerror = () => res();
-      });
-      if (video.duration && isFinite(video.duration)) {
-        const stats = await analyseClip(video, video.duration);
-        S.clips.push({ name: f.name, url, video, duration: video.duration, ...stats });
-      }
+      await appendClipFromUrl(f.name, URL.createObjectURL(f));
     }
     renderMediaList();
+    renderBeatTicks();
     drawIdleFrame();
     runAuditReport();
     syncButtons();
@@ -132,32 +188,65 @@
   $("#in-track").addEventListener("change", async (e) => {
     const f = (e.target.files || [])[0];
     if (!f) return;
-    S.trackFile = f;
-    $("#track-name").textContent = `Track: ${f.name}`;
-    statusEl.textContent = "Analysing beats…";
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC();
-    try {
-      const buf = await f.arrayBuffer();
-      S.audioBuffer = await ac.decodeAudioData(buf);
-      const res = detectBeats(S.audioBuffer);
-      S.beats = res.beats;
-      S.bpm = res.bpm;
-      bpmEl.textContent = S.bpm ? String(Math.round(S.bpm)) : "–";
-    } finally {
-      ac.close().catch(() => {});
-    }
+    await loadTrackBuffer(await f.arrayBuffer(), f.name);
     renderMediaList();
+    renderBeatTicks();
     runAuditReport();
     syncButtons();
   });
 
+  function renderBeatTicks() {
+    progressWrap.querySelectorAll("i.tick").forEach((el) => el.remove());
+    if (!S.audioBuffer || !S.beats.length) return;
+    const dur = Math.min(S.duration, S.audioBuffer.duration);
+    if (!dur) return;
+    for (let i = 0; i < S.beats.length; i += S.every) {
+      const t = S.beats[i];
+      if (t > 0.25 && t < dur - 0.25) {
+        const tick = document.createElement("i");
+        tick.className = "tick";
+        tick.style.left = `${(t / dur) * 100}%`;
+        progressWrap.appendChild(tick);
+      }
+    }
+  }
+
   function renderMediaList() {
     const ul = $("#clip-list");
     ul.innerHTML = "";
-    S.clips.forEach((c) => {
+    S.clips.forEach((c, idx) => {
       const li = document.createElement("li");
-      li.textContent = c.name;
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = c.name;
+      const fxBtn = document.createElement("button");
+      fxBtn.type = "button";
+      fxBtn.className = "fx-tag";
+      fxBtn.title = "Click to cycle per-clip FX";
+      fxBtn.textContent = c.autoFx || "glow";
+      fxBtn.addEventListener("click", () => {
+        if (S.busy) return;
+        const next = FX_CYCLE[(FX_CYCLE.indexOf(c.autoFx) + 1) % FX_CYCLE.length];
+        c.autoFx = next;
+        fxBtn.textContent = next;
+        drawIdleFrame();
+        runAuditReport();
+      });
+      const rmBtn = document.createElement("button");
+      rmBtn.type = "button";
+      rmBtn.className = "rm-btn";
+      rmBtn.title = "Remove clip";
+      rmBtn.textContent = "×";
+      rmBtn.addEventListener("click", () => {
+        if (S.busy) return;
+        try { URL.revokeObjectURL(c.url); } catch {}
+        S.clips.splice(idx, 1);
+        renderMediaList();
+        runAuditReport();
+        syncButtons();
+        if (S.clips.length) drawIdleFrame();
+        else { emptyEl.hidden = false; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+      });
+      li.append(nameSpan, fxBtn, rmBtn);
       ul.appendChild(li);
     });
     const tText = S.trackFile ? `${S.beats.length} beats` : "no track";
@@ -359,7 +448,10 @@
       }
       const stream = canvas.captureStream(30);
       dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-      recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recorder = new MediaRecorder(
+        stream,
+        mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : { videoBitsPerSecond: 6_000_000 }
+      );
       recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
       recorder.start(250);
     }
@@ -390,6 +482,7 @@
       }
       ac.close().catch(() => {});
       barEl.style.width = "0%";
+      cutPill.hidden = true;
       S.busy = false;
       S.stopFn = null;
       btnPreview.textContent = "Preview";
@@ -416,6 +509,8 @@
       const age = elapsed - seg.start;
       const segFx = seg.fx || S.fx;
       const segTrans = seg.trans || S.trans;
+      cutPill.hidden = false;
+      cutPill.textContent = `Cut ${idx + 1}/${segs.length} · ${segFx} + ${segTrans}`;
       let scaleExtra = 1;
       let offsetX = 0;
       let alpha = 1;
@@ -429,6 +524,17 @@
       ctx.filter = applyFilter(segFx);
       drawCover(seg.clip.video, w, h, scaleExtra, offsetX, alpha);
       ctx.filter = "none";
+
+      if (segFx === "vhs") {
+        ctx.fillStyle = "rgba(0,0,0,0.12)";
+        for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2);
+      } else if (segFx === "noir") {
+        const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, h * 0.72);
+        vg.addColorStop(0, "rgba(0,0,0,0)");
+        vg.addColorStop(1, "rgba(0,0,0,0.45)");
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       if ((segFx === "flash" || segFx === "glow") && age < 0.09) {
         ctx.fillStyle = `rgba(255,255,255,${segFx === "flash" ? 0.55 * (1 - age / 0.09) : 0.28 * (1 - age / 0.09)})`;
